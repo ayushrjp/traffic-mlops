@@ -8,3 +8,4 @@ pydantic
 shap
 skl2onnx
 onnxruntime
+mlflow
