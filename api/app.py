@@ -4,11 +4,22 @@ import joblib
 import numpy as np
 from pydantic import BaseModel
 import traceback
+import csv
+from datetime import datetime
+import os
+
+import shap
+import pandas as pd
+import onnxruntime as ort
+from fastapi.staticfiles import StaticFiles
 
 # ========================
 # INIT
 # ========================
-app = FastAPI()
+app = FastAPI(
+    title="Traffic Prediction API",
+    version="2.2"
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -18,14 +29,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Serve static files
+app.mount("/ui", StaticFiles(directory="dashboard", html=True), name="ui")
+
 # ========================
-# LOAD MODEL
+# LOAD MODELS
 # ========================
 model = joblib.load("models/traffic_model.pkl")
 encoder = joblib.load("models/label_encoder.pkl")
 
-print("✅ Model loaded successfully!")
-print("👉 Expected features:", model.n_features_in_)
+explainer = shap.Explainer(model)
+onnx_session = ort.InferenceSession("models/traffic_model.onnx")
+
+print("Models loaded!")
+
+# ========================
+# LOGS
+# ========================
+os.makedirs("logs", exist_ok=True)
 
 # ========================
 # INPUT SCHEMA
@@ -41,6 +62,33 @@ class TrafficInput(BaseModel):
     is_weekend: int
 
 # ========================
+# LOGGING
+# ========================
+def log_prediction(data, prediction, confidence):
+    with open("logs/predictions.csv", "a", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            datetime.now(),
+            data.temp,
+            data.rain_1h,
+            data.snow_1h,
+            data.clouds_all,
+            data.hour,
+            data.day,
+            data.month,
+            data.is_weekend,
+            prediction,
+            confidence
+        ])
+
+# ========================
+# DRIFT CHECK
+# ========================
+def check_drift(data):
+    if data.temp > 50 or data.temp < -20:
+        print("Drift Warning")
+
+# ========================
 # HOME
 # ========================
 @app.get("/")
@@ -48,98 +96,113 @@ def home():
     return {"message": "Traffic Prediction API 🚀"}
 
 # ========================
-# PREDICT
+# MAIN PREDICT
 # ========================
 @app.post("/predict")
 def predict(data: TrafficInput):
     try:
-        print("\n📥 Incoming:", data)
+        check_drift(data)
 
-        # ========================
-        # PREPARE FEATURES
-        # ========================
         features = np.array([[
-            float(data.temp),
-            float(data.rain_1h),
-            float(data.snow_1h),
-            int(data.clouds_all),
-            int(data.hour),
-            int(data.day),
-            int(data.month),
-            int(data.is_weekend)
-        ]], dtype=float)
+            data.temp,
+            data.rain_1h,
+            data.snow_1h,
+            data.clouds_all,
+            data.hour,
+            data.day,
+            data.month,
+            data.is_weekend
+        ]])
 
-        # Adjust feature count
-        if model.n_features_in_ == 7:
-            features = features[:, :7]
+        # Prediction
+        pred_class = model.predict(features)[0]
+        pred_label = encoder.inverse_transform([pred_class])[0]
 
-        print("📊 Features:", features)
+        # Probabilities
+        probs = model.predict_proba(features)[0]
+        labels = encoder.classes_
 
-        # ========================
-        # PREDICTION
-        # ========================
-        pred = model.predict(features)
-        pred_class = pred[0]
+        prob_dict = {labels[i].lower(): round(float(probs[i])*100, 2)
+                     for i in range(len(labels))}
 
-        try:
-            pred_label = encoder.inverse_transform([pred_class])[0]
-        except:
-            print("⚠️ Encoder mismatch")
-            pred_label = str(pred_class)
+        confidence = round(float(np.max(probs))*100, 2)
 
-        # ========================
-        # PROBABILITIES
-        # ========================
-        try:
-            probs = model.predict_proba(features)[0]
-        except:
-            print("⚠️ predict_proba failed → fallback")
-            probs = [0.33, 0.33, 0.34]
+        # SHAP
+        sample_df = pd.DataFrame(features, columns=[
+            'temp','rain_1h','snow_1h','clouds_all',
+            'hour','day','month','is_weekend'
+        ])
 
-        prob_dict = {"low": 0, "medium": 0, "high": 0}
+        shap_values = explainer(sample_df)
+        shap_array = np.array(shap_values.values)
 
-        try:
-            labels = encoder.classes_
-            for i in range(min(len(labels), len(probs))):
-                key = str(labels[i]).lower()
-                prob_dict[key] = round(float(probs[i]) * 100, 2)
-        except:
-            prob_dict["low"] = round(probs[0] * 100, 2)
-            prob_dict["medium"] = round(probs[1] * 100, 2)
-            prob_dict["high"] = round(probs[2] * 100, 2)
+        if shap_array.ndim == 3:
+            if shap_array.shape[1] == 3:
+                shap_array = shap_array[0][pred_class]
+            else:
+                shap_array = shap_array[0][:, pred_class]
+        else:
+            shap_array = shap_array[0]
 
-        confidence = max(prob_dict.values())
+        shap_dict = {
+            col: round(float(shap_array[i]), 3)
+            for i, col in enumerate(sample_df.columns)
+        }
 
-        # ========================
-        # ESTIMATED VOLUME (FIX)
-        # ========================
-        estimated_volume = int(confidence * 50)  # simple scaling
+        log_prediction(data, pred_label, confidence)
 
-        print("🎯 Prediction:", pred_label)
-        print("📈 Probabilities:", prob_dict)
+        # Simulate volume for UI
+        volume_map = {
+            "LOW": 1200,
+            "MEDIUM": 3500,
+            "HIGH": 6500
+        }
+        estimated_volume = volume_map.get(pred_label.upper(), 0)
 
-        # ========================
-        # RESPONSE
-        # ========================
         return {
-            "prediction": str(pred_label).upper(),
+            "prediction": pred_label.upper(),
             "confidence": confidence,
             "probabilities": prob_dict,
-            "estimated_volume": estimated_volume  # 🔥 REQUIRED FOR FRONTEND
+            "explanation": shap_dict,
+            "estimated_volume": estimated_volume
         }
 
     except Exception as e:
-        print("❌ CRITICAL ERROR:")
         traceback.print_exc()
+        return {"error": str(e)}
 
-        # SAFE FALLBACK RESPONSE
+# ========================
+# ONNX PREDICTION (UPDATED)
+# ========================
+@app.post("/predict-onnx")
+def predict_onnx(data: TrafficInput):
+    try:
+        features = np.array([[
+            data.temp,
+            data.rain_1h,
+            data.snow_1h,
+            data.clouds_all,
+            data.hour,
+            data.day,
+            data.month,
+            data.is_weekend
+        ]], dtype=np.float32)
+
+        input_name = onnx_session.get_inputs()[0].name
+        pred = onnx_session.run(None, {input_name: features})[0]
+
+        # Safe extraction
+        if isinstance(pred, np.ndarray):
+            pred_value = pred.flatten()[0]
+        else:
+            pred_value = pred
+
+        # 🔥 Convert to label
+        label = encoder.inverse_transform([int(pred_value)])[0]
+
         return {
-            "prediction": "MEDIUM",
-            "confidence": 50,
-            "probabilities": {
-                "low": 33,
-                "medium": 34,
-                "high": 33
-            },
-            "estimated_volume": 1500
+            "onnx_prediction": label.upper()
         }
+
+    except Exception as e:
+        return {"error": str(e)}

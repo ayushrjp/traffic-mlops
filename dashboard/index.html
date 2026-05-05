@@ -1,1760 +1,978 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Traffic Prediction Dashboard | AI-Powered Traffic Volume Prediction</title>
-    <meta name="description" content="AI-powered Traffic Volume Prediction System using XGBoost and MLOps pipeline for smart city traffic management.">
+    <title>Traffic Intel Pro | Professional AI Insights Dashboard</title>
+    <meta name="description"
+        content="Professional Traffic Volume Prediction System using XGBoost and ONNX. Features model comparison, SHAP explainability, and real-time performance metrics.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
     <style>
-    /* ═══════════════════════════════════════════════
-       Traffic Prediction Dashboard — Design System
-       ═══════════════════════════════════════════════ */
-
-    :root {
-        /* Primary Palette */
-        --bg-primary: #f0f2f5;
-        --bg-secondary: #ffffff;
-        --bg-tertiary: #f7f8fa;
-        --surface: #ffffff;
-        --surface-hover: #f9fafb;
-        --border: #e5e7eb;
-        --border-light: #f0f1f3;
-
-        /* Text */
-        --text-primary: #0f172a;
-        --text-secondary: #475569;
-        --text-tertiary: #94a3b8;
-        --text-inverse: #ffffff;
-
-        /* Accent */
-        --accent-blue: #3b82f6;
-        --accent-blue-hover: #2563eb;
-        --accent-blue-light: #eff6ff;
-        --accent-blue-glow: rgba(59, 130, 246, 0.25);
-
-        /* Semantic */
-        --color-low: #22c55e;
-        --color-low-bg: #f0fdf4;
-        --color-low-border: #bbf7d0;
-        --color-medium: #f59e0b;
-        --color-medium-bg: #fffbeb;
-        --color-medium-border: #fde68a;
-        --color-high: #ef4444;
-        --color-high-bg: #fef2f2;
-        --color-high-border: #fecaca;
-
-        /* Shadows */
-        --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
-        --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-        --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
-        --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
-        --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.08), 0 8px 10px -6px rgba(0,0,0,0.04);
-        --shadow-glow: 0 0 20px var(--accent-blue-glow);
-
-        /* Radii */
-        --radius-sm: 8px;
-        --radius-md: 12px;
-        --radius-lg: 16px;
-        --radius-xl: 20px;
-        --radius-full: 9999px;
-
-        /* Transitions */
-        --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-        --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-        --duration-fast: 150ms;
-        --duration-base: 250ms;
-        --duration-slow: 400ms;
-    }
-
-    /* ═══════════ RESET & BASE ═══════════ */
-    *, *::before, *::after {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-    }
-
-    html {
-        font-size: 16px;
-        scroll-behavior: smooth;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-    }
-
-    body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: var(--bg-primary);
-        color: var(--text-primary);
-        min-height: 100vh;
-        overflow-x: hidden;
-        position: relative;
-    }
-
-    /* ═══════════ AMBIENT BACKGROUND ═══════════ */
-    .ambient-bg {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 0;
-        overflow: hidden;
-    }
-
-    .blob {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(80px);
-        opacity: 0.35;
-        animation: blobFloat 20s ease-in-out infinite;
-    }
-
-    .blob-1 {
-        width: 500px;
-        height: 500px;
-        background: radial-gradient(circle, rgba(59,130,246,0.18), transparent 70%);
-        top: -10%;
-        right: -5%;
-        animation-delay: 0s;
-    }
-
-    .blob-2 {
-        width: 400px;
-        height: 400px;
-        background: radial-gradient(circle, rgba(34,197,94,0.14), transparent 70%);
-        bottom: -5%;
-        left: -5%;
-        animation-delay: -7s;
-    }
-
-    .blob-3 {
-        width: 350px;
-        height: 350px;
-        background: radial-gradient(circle, rgba(139,92,246,0.12), transparent 70%);
-        top: 40%;
-        left: 40%;
-        animation-delay: -14s;
-    }
-
-    @keyframes blobFloat {
-        0%, 100% { transform: translate(0, 0) scale(1); }
-        25% { transform: translate(30px, -40px) scale(1.05); }
-        50% { transform: translate(-20px, 20px) scale(0.95); }
-        75% { transform: translate(15px, 30px) scale(1.02); }
-    }
-
-    /* ═══════════ APP CONTAINER ═══════════ */
-    .app-container {
-        position: relative;
-        z-index: 1;
-        max-width: 1440px;
-        margin: 0 auto;
-        padding: 24px 32px;
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        min-height: 100vh;
-    }
-
-    /* ═══════════ HEADER ═══════════ */
-    .dashboard-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 20px 28px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-sm);
-        animation: fadeSlideDown 0.6s var(--ease-smooth) both;
-    }
-
-    .header-left {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-    }
-
-    .header-icon-wrap {
-        width: 48px;
-        height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, var(--accent-blue-light), #dbeafe);
-        border-radius: var(--radius-md);
-        font-size: 24px;
-        animation: iconPulse 3s ease-in-out infinite;
-    }
-
-    @keyframes iconPulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.05); }
-    }
-
-    .header-title {
-        font-size: 1.5rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        background: linear-gradient(135deg, var(--text-primary), var(--accent-blue));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-
-    .header-subtitle {
-        font-size: 0.85rem;
-        color: var(--text-tertiary);
-        font-weight: 400;
-        margin-top: 2px;
-    }
-
-    .header-right {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-    }
-
-    .status-badge {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 16px;
-        background: var(--color-low-bg);
-        border: 1px solid var(--color-low-border);
-        border-radius: var(--radius-full);
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: #15803d;
-        transition: all var(--duration-base) var(--ease-smooth);
-    }
-
-    .status-dot {
-        width: 8px;
-        height: 8px;
-        background: var(--color-low);
-        border-radius: 50%;
-        animation: statusPulse 2s ease-in-out infinite;
-    }
-
-    @keyframes statusPulse {
-        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
-        50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
-    }
-
-    .status-icon {
-        font-size: 0.85rem;
-    }
-
-    .header-time {
-        font-size: 0.8rem;
-        color: var(--text-tertiary);
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* ═══════════ MAIN GRID ═══════════ */
-    .dashboard-grid {
-        display: grid;
-        grid-template-columns: 380px 1fr;
-        gap: 24px;
-        flex: 1;
-        animation: fadeSlideUp 0.7s var(--ease-smooth) 0.15s both;
-    }
-
-    /* ═══════════ CARD BASE ═══════════ */
-    .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        padding: 24px;
-        box-shadow: var(--shadow-sm);
-        transition: box-shadow var(--duration-base) var(--ease-smooth),
-                    transform var(--duration-base) var(--ease-smooth),
-                    border-color var(--duration-base) var(--ease-smooth);
-    }
-
-    .card:hover {
-        box-shadow: var(--shadow-md);
-        border-color: #d1d5db;
-    }
-
-    .card-header {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-
-    .card-header-icon {
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--accent-blue-light);
-        color: var(--accent-blue);
-        border-radius: var(--radius-sm);
-        flex-shrink: 0;
-    }
-
-    .card-title {
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: var(--text-primary);
-        letter-spacing: -0.01em;
-    }
-
-    .card-badge {
-        margin-left: auto;
-        padding: 3px 10px;
-        background: var(--color-low-bg);
-        color: #15803d;
-        font-size: 0.7rem;
-        font-weight: 600;
-        border-radius: var(--radius-full);
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-    }
-
-    /* ═══════════ INPUT PANEL ═══════════ */
-    .card-input {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .input-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        flex: 1;
-    }
-
-    .input-group {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .input-label {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: var(--text-secondary);
-    }
-
-    .label-icon {
-        font-size: 0.9rem;
-    }
-
-    .input-value {
-        margin-left: auto;
-        font-weight: 700;
-        color: var(--accent-blue);
-        font-size: 0.8rem;
-        font-variant-numeric: tabular-nums;
-        background: var(--accent-blue-light);
-        padding: 2px 8px;
-        border-radius: var(--radius-full);
-    }
-
-    /* Slider */
-    .slider {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 100%;
-        height: 6px;
-        background: linear-gradient(90deg, var(--accent-blue) 0%, var(--accent-blue) var(--fill, 50%), var(--border) var(--fill, 50%));
-        border-radius: var(--radius-full);
-        outline: none;
-        cursor: pointer;
-        transition: background var(--duration-fast) var(--ease-smooth);
-    }
-
-    .slider::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        width: 18px;
-        height: 18px;
-        background: var(--surface);
-        border: 3px solid var(--accent-blue);
-        border-radius: 50%;
-        cursor: pointer;
-        box-shadow: var(--shadow-sm);
-        transition: all var(--duration-fast) var(--ease-spring);
-    }
-
-    .slider::-webkit-slider-thumb:hover {
-        transform: scale(1.2);
-        box-shadow: 0 0 0 6px var(--accent-blue-glow);
-    }
-
-    .slider::-moz-range-thumb {
-        width: 18px;
-        height: 18px;
-        background: var(--surface);
-        border: 3px solid var(--accent-blue);
-        border-radius: 50%;
-        cursor: pointer;
-        box-shadow: var(--shadow-sm);
-    }
-
-    .slider-range {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.7rem;
-        color: var(--text-tertiary);
-        font-weight: 400;
-    }
-
-    /* Text & Select Inputs */
-    .text-input,
-    .select-input {
-        width: 100%;
-        padding: 10px 14px;
-        border: 1.5px solid var(--border);
-        border-radius: var(--radius-sm);
-        font-family: inherit;
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: var(--text-primary);
-        background: var(--bg-tertiary);
-        transition: all var(--duration-fast) var(--ease-smooth);
-        outline: none;
-    }
-
-    .text-input:focus,
-    .select-input:focus {
-        border-color: var(--accent-blue);
-        box-shadow: 0 0 0 3px var(--accent-blue-glow);
-        background: var(--surface);
-    }
-
-    .select-input {
-        cursor: pointer;
-    }
-
-    /* Toggle Switch */
-    .toggle-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .toggle-label {
-        font-size: 0.82rem;
-        font-weight: 500;
-        color: var(--text-secondary);
-        min-width: 60px;
-    }
-
-    .toggle-switch {
-        position: relative;
-        display: inline-block;
-        cursor: pointer;
-    }
-
-    .toggle-switch input {
-        position: absolute;
-        opacity: 0;
-        width: 0;
-        height: 0;
-    }
-
-    .toggle-track {
-        display: block;
-        width: 48px;
-        height: 26px;
-        background: var(--border);
-        border-radius: var(--radius-full);
-        position: relative;
-        transition: background var(--duration-base) var(--ease-smooth);
-    }
-
-    .toggle-switch input:checked + .toggle-track {
-        background: var(--accent-blue);
-    }
-
-    .toggle-thumb {
-        position: absolute;
-        top: 3px;
-        left: 3px;
-        width: 20px;
-        height: 20px;
-        background: white;
-        border-radius: 50%;
-        box-shadow: var(--shadow-sm);
-        transition: transform var(--duration-base) var(--ease-spring);
-    }
-
-    .toggle-switch input:checked + .toggle-track .toggle-thumb {
-        transform: translateX(22px);
-    }
-
-    /* ═══════════ PREDICT BUTTON ═══════════ */
-    .btn-predict {
-        margin-top: 24px;
-        width: 100%;
-        padding: 14px 24px;
-        background: linear-gradient(135deg, var(--accent-blue), var(--accent-blue-hover));
-        color: white;
-        border: none;
-        border-radius: var(--radius-md);
-        font-family: inherit;
-        font-size: 0.95rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all var(--duration-base) var(--ease-smooth);
-        box-shadow: 0 4px 14px rgba(59,130,246,0.35);
-        position: relative;
-        overflow: hidden;
-    }
-
-    .btn-predict::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
-        transform: translateX(-100%);
-        transition: transform 0.6s var(--ease-smooth);
-    }
-
-    .btn-predict:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 24px rgba(59,130,246,0.45);
-    }
-
-    .btn-predict:hover::before {
-        transform: translateX(100%);
-    }
-
-    .btn-predict:active {
-        transform: translateY(0);
-        box-shadow: 0 2px 8px rgba(59,130,246,0.3);
-    }
-
-    .btn-predict-content,
-    .btn-predict-loading {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .btn-predict-loading {
-        display: none;
-    }
-
-    .btn-predict.loading .btn-predict-content {
-        display: none;
-    }
-
-    .btn-predict.loading .btn-predict-loading {
-        display: flex;
-    }
-
-    .btn-predict.loading {
-        pointer-events: none;
-        opacity: 0.85;
-    }
-
-    .spinner {
-        width: 18px;
-        height: 18px;
-        border: 2.5px solid rgba(255,255,255,0.3);
-        border-top-color: white;
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin {
-        to { transform: rotate(360deg); }
-    }
-
-    /* ═══════════ RIGHT PANEL ═══════════ */
-    .right-panel {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-    }
-
-    .metrics-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-    }
-
-    /* ═══════════ PREDICTION CARD ═══════════ */
-    .prediction-display {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        min-height: 160px;
-    }
-
-    .prediction-placeholder {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        color: var(--text-tertiary);
-        font-size: 0.85rem;
-    }
-
-    .prediction-result {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        animation: scaleIn 0.5s var(--ease-spring) both;
-    }
-
-    .prediction-result.hidden {
-        display: none;
-    }
-
-    .prediction-level-badge {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 14px 32px;
-        border-radius: var(--radius-lg);
-        font-size: 1.8rem;
-        font-weight: 900;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        transition: all var(--duration-base) var(--ease-smooth);
-    }
-
-    .prediction-level-badge.level-low {
-        background: var(--color-low-bg);
-        color: #15803d;
-        border: 2px solid var(--color-low-border);
-        box-shadow: 0 4px 20px rgba(34,197,94,0.15);
-    }
-
-    .prediction-level-badge.level-medium {
-        background: var(--color-medium-bg);
-        color: #b45309;
-        border: 2px solid var(--color-medium-border);
-        box-shadow: 0 4px 20px rgba(245,158,11,0.15);
-    }
-
-    .prediction-level-badge.level-high {
-        background: var(--color-high-bg);
-        color: #dc2626;
-        border: 2px solid var(--color-high-border);
-        box-shadow: 0 4px 20px rgba(239,68,68,0.15);
-    }
-
-    .prediction-level-icon {
-        font-size: 1.6rem;
-    }
-
-    .prediction-desc {
-        font-size: 0.82rem;
-        color: var(--text-tertiary);
-        font-weight: 500;
-    }
-
-    .prediction-volume {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.82rem;
-    }
-
-    .volume-label {
-        color: var(--text-tertiary);
-        font-weight: 500;
-    }
-
-    .volume-value {
-        font-weight: 700;
-        color: var(--text-primary);
-    }
-
-    /* ═══════════ CONFIDENCE GAUGE ═══════════ */
-    .confidence-display {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-    }
-
-    .gauge-container {
-        position: relative;
-        width: 140px;
-        height: 140px;
-    }
-
-    .gauge-svg {
-        width: 100%;
-        height: 100%;
-        transform: rotate(-90deg);
-    }
-
-    .gauge-bg {
-        fill: none;
-        stroke: var(--border);
-        stroke-width: 8;
-    }
-
-    .gauge-fill {
-        fill: none;
-        stroke: var(--accent-blue);
-        stroke-width: 8;
-        stroke-linecap: round;
-        transition: stroke-dashoffset 1.2s var(--ease-smooth),
-                    stroke 0.4s var(--ease-smooth);
-    }
-
-    .gauge-text {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .gauge-value {
-        font-size: 2rem;
-        font-weight: 800;
-        color: var(--text-primary);
-        line-height: 1;
-        letter-spacing: -0.02em;
-    }
-
-    .gauge-label {
-        font-size: 0.72rem;
-        color: var(--text-tertiary);
-        font-weight: 500;
-        margin-top: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-
-    .confidence-meta {
-        display: flex;
-        gap: 20px;
-    }
-
-    .conf-meta-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-    }
-
-    .conf-meta-label {
-        font-size: 0.7rem;
-        color: var(--text-tertiary);
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-
-    .conf-meta-value {
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: var(--text-primary);
-    }
-
-    /* ═══════════ CHART CARD ═══════════ */
-    .chart-wrapper {
-        position: relative;
-        height: 220px;
-        margin-bottom: 12px;
-    }
-
-    .chart-legend {
-        display: flex;
-        gap: 24px;
-        justify-content: center;
-        padding-top: 8px;
-        border-top: 1px solid var(--border-light);
-    }
-
-    .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.78rem;
-        color: var(--text-secondary);
-        font-weight: 500;
-    }
-
-    .legend-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 3px;
-        flex-shrink: 0;
-    }
-
-    .legend-val {
-        font-weight: 700;
-        color: var(--text-primary);
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* ═══════════ INSIGHTS PANEL ═══════════ */
-    .insights-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .insight-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 12px 16px;
-        background: var(--bg-tertiary);
-        border-radius: var(--radius-sm);
-        font-size: 0.84rem;
-        color: var(--text-secondary);
-        line-height: 1.5;
-        border: 1px solid var(--border-light);
-        transition: all var(--duration-base) var(--ease-smooth);
-        animation: fadeSlideUp 0.4s var(--ease-smooth) both;
-    }
-
-    .insight-item:hover {
-        background: var(--surface-hover);
-        border-color: var(--border);
-    }
-
-    .insight-item.insight-placeholder {
-        color: var(--text-tertiary);
-        font-style: italic;
-    }
-
-    .insight-icon {
-        font-size: 1rem;
-        flex-shrink: 0;
-        margin-top: 1px;
-    }
-
-    .insight-item:nth-child(2) { animation-delay: 0.1s; }
-    .insight-item:nth-child(3) { animation-delay: 0.2s; }
-    .insight-item:nth-child(4) { animation-delay: 0.3s; }
-    .insight-item:nth-child(5) { animation-delay: 0.4s; }
-
-    /* ═══════════ FOOTER ═══════════ */
-    .dashboard-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 16px 28px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-xs);
-        font-size: 0.78rem;
-        color: var(--text-tertiary);
-        animation: fadeSlideUp 0.7s var(--ease-smooth) 0.3s both;
-    }
-
-    .footer-left,
-    .footer-right {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .footer-logo {
-        font-size: 1rem;
-    }
-
-    .footer-left strong {
-        color: var(--text-secondary);
-        font-weight: 600;
-    }
-
-    .footer-version {
-        padding: 2px 8px;
-        background: var(--bg-tertiary);
-        border-radius: var(--radius-full);
-        font-weight: 600;
-        font-size: 0.72rem;
-    }
-
-    .footer-separator {
-        color: var(--border);
-    }
-
-    /* ═══════════ ANIMATIONS ═══════════ */
-    @keyframes fadeSlideDown {
-        from { opacity: 0; transform: translateY(-16px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeSlideUp {
-        from { opacity: 0; transform: translateY(16px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes scaleIn {
-        from { opacity: 0; transform: scale(0.85); }
-        to { opacity: 1; transform: scale(1); }
-    }
-
-    @keyframes shimmer {
-        0% { background-position: -200% 0; }
-        100% { background-position: 200% 0; }
-    }
-
-    /* ═══════════ RESPONSIVE ═══════════ */
-    @media (max-width: 1100px) {
-        .dashboard-grid {
-            grid-template-columns: 1fr;
+        /* ═══════════════════════════════════════════════
+           Traffic Prediction Dashboard — Design System v4
+           ═══════════════════════════════════════════════ */
+
+        :root {
+            /* Primary Palette - Modern Professional */
+            --bg-primary: #0f172a; /* Slate 900 */
+            --bg-secondary: #1e293b; /* Slate 800 */
+            --bg-tertiary: #334155; /* Slate 700 */
+            --surface: #1e293b;
+            --surface-hover: #1e293b;
+            --border: rgba(255, 255, 255, 0.1);
+            --border-light: rgba(255, 255, 255, 0.05);
+
+            /* Text */
+            --text-primary: #f8fafc; /* Slate 50 */
+            --text-secondary: #cbd5e1; /* Slate 300 */
+            --text-tertiary: #94a3b8; /* Slate 400 */
+            --text-inverse: #0f172a;
+
+            /* Accent - Electric Blue */
+            --accent-blue: #38bdf8;
+            --accent-blue-hover: #0ea5e9;
+            --accent-blue-light: rgba(56, 189, 248, 0.1);
+            --accent-blue-glow: rgba(56, 189, 248, 0.4);
+
+            /* Semantic */
+            --color-low: #4ade80;
+            --color-low-bg: rgba(74, 222, 128, 0.1);
+            --color-medium: #fbbf24;
+            --color-medium-bg: rgba(251, 191, 36, 0.1);
+            --color-high: #f87171;
+            --color-high-bg: rgba(248, 113, 113, 0.1);
+
+            /* Shadows & Effects */
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-glow: 0 0 20px var(--accent-blue-glow);
+            --glass: rgba(30, 41, 59, 0.7);
+
+            /* Radii */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+
+            /* Transitions */
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+            --duration-fast: 150ms;
+            --duration-base: 250ms;
         }
 
-        .metrics-row {
-            grid-template-columns: 1fr 1fr;
+        /* ═══════════ RESET & BASE ═══════════ */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
         }
 
+        /* ═══════════ AMBIENT BACKGROUND ═══════════ */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+        }
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            animation: float 20s infinite alternate;
+        }
+        .blob-1 { width: 600px; height: 600px; background: var(--accent-blue); top: -200px; left: -100px; }
+        .blob-2 { width: 500px; height: 500px; background: var(--color-low); bottom: -100px; right: -100px; animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        /* ═══════════ LAYOUT ═══════════ */
         .app-container {
-            padding: 16px;
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            grid-template-rows: auto 1fr auto;
+            gap: 24px;
+            min-height: 100vh;
         }
-    }
 
-    @media (max-width: 768px) {
+        /* ═══════════ HEADER (Span 3 Columns) ═══════════ */
         .dashboard-header {
-            flex-direction: column;
-            gap: 16px;
-            align-items: flex-start;
-        }
-
-        .header-right {
-            width: 100%;
+            grid-column: span 3;
+            display: flex;
+            align-items: center;
             justify-content: space-between;
+            padding: 24px 32px;
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lg);
+        }
+        .header-title-group { display: flex; align-items: center; gap: 16px; }
+        .header-icon {
+            font-size: 28px;
+            width: 56px;
+            height: 56px;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+        }
+        .header-text h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+        .header-text p { color: var(--text-tertiary); font-size: 0.875rem; }
+
+        .location-tag {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
         }
 
-        .metrics-row {
-            grid-template-columns: 1fr;
-        }
-
-        .chart-legend {
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .dashboard-footer {
-            flex-direction: column;
+        .status-badge {
+            display: flex;
+            align-items: center;
             gap: 8px;
-            text-align: center;
+            padding: 8px 16px;
+            background: var(--color-low-bg);
+            border: 1px solid var(--color-low);
+            border-radius: var(--radius-full);
+            color: var(--color-low);
+            font-weight: 600;
+            font-size: 0.8rem;
         }
+        .status-dot { width: 8px; height: 8px; background: var(--color-low); border-radius: 50%; box-shadow: 0 0 10px var(--color-low); }
 
-        .header-title {
-            font-size: 1.2rem;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .app-container {
-            padding: 12px;
-            gap: 16px;
-        }
-
+        /* ═══════════ CARDS ═══════════ */
         .card {
-            padding: 18px;
+            background: var(--glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transition: all 0.3s var(--ease-smooth);
+            box-shadow: var(--shadow-md);
+        }
+        .card:hover { border-color: var(--accent-blue); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .card-header { display: flex; align-items: center; gap: 12px; }
+        .card-icon { color: var(--accent-blue); }
+        .card-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+
+        /* ═══════════ LEFT COLUMN: INPUTS ═══════════ */
+        .left-col { display: flex; flex-direction: column; gap: 24px; }
+        .input-group { display: flex; flex-direction: column; gap: 8px; }
+        .label-row { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+        .input-val { color: var(--accent-blue); font-weight: 700; }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-full);
+            outline: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-blue-glow);
+            transition: transform 0.2s;
+        }
+        .slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        .btn-predict {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-blue), #0ea5e9);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px var(--accent-blue-glow);
+        }
+        .btn-predict:hover { transform: scale(1.02); filter: brightness(1.1); }
+        .btn-predict:active { transform: scale(0.98); }
+
+        /* System Capability Badges */
+        .badge-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .cap-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .cap-badge span { color: var(--color-low); }
+
+        /* ═══════════ CENTER COLUMN: MAIN RESULTS ═══════════ */
+        .center-col { display: flex; flex-direction: column; gap: 24px; }
+
+        /* Alert Banner */
+        .alert-banner {
+            display: none;
+            padding: 14px 24px;
+            background: linear-gradient(90deg, #f87171, #ef4444);
+            color: white;
+            border-radius: var(--radius-md);
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            animation: pulse-red 2s infinite;
+            box-shadow: 0 0 25px rgba(248, 113, 113, 0.5);
+        }
+        @keyframes pulse-red {
+            0% { opacity: 0.9; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.01); }
+            100% { opacity: 0.9; transform: scale(1); }
         }
 
-        .prediction-level-badge {
-            padding: 10px 20px;
-            font-size: 1.4rem;
+        /* Model Comparison Grid */
+        .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .comp-card {
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
         }
-    }
+        .comp-label { font-size: 0.75rem; color: var(--text-tertiary); font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+        .comp-value { font-size: 1.5rem; font-weight: 800; }
 
-    /* ═══════════ SCROLLBAR ═══════════ */
-    ::-webkit-scrollbar {
-        width: 6px;
-    }
+        .speed-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            margin-top: 8px;
+            display: inline-block;
+        }
+        .speed-tag.faster { background: var(--color-low-bg); color: var(--color-low); border: 1px solid var(--color-low); }
+        
+        .speed-multiplier {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.65rem;
+            background: var(--accent-blue-light);
+            color: var(--accent-blue);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+            display: none;
+        }
 
-    ::-webkit-scrollbar-track {
-        background: transparent;
-    }
+        .match-badge {
+            grid-column: span 2;
+            padding: 12px;
+            text-align: center;
+            border-radius: var(--radius-md);
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            background: var(--bg-tertiary);
+        }
+        .match-badge.match { color: var(--color-low); background: var(--color-low-bg); }
+        .match-badge.mismatch { color: var(--color-high); background: var(--color-high-bg); }
 
-    ::-webkit-scrollbar-thumb {
-        background: var(--border);
-        border-radius: var(--radius-full);
-    }
+        /* Recommendation Section */
+        .recommendation-card {
+            padding: 24px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+        }
+        .recommendation-card.low { border-left: 5px solid var(--color-low); background: linear-gradient(90deg, var(--color-low-bg), transparent); }
+        .recommendation-card.medium { border-left: 5px solid var(--color-medium); background: linear-gradient(90deg, var(--color-medium-bg), transparent); }
+        .recommendation-card.high { border-left: 5px solid var(--color-high); background: linear-gradient(90deg, var(--color-high-bg), transparent); }
+        .rec-icon { font-size: 32px; }
+        .rec-content { display: flex; flex-direction: column; gap: 4px; }
+        .rec-title { font-size: 0.75rem; color: var(--text-tertiary); font-weight: 700; text-transform: uppercase; }
+        .rec-text { font-weight: 700; font-size: 1.1rem; }
 
-    ::-webkit-scrollbar-thumb:hover {
-        background: var(--text-tertiary);
-    }
+        /* ═══════════ RIGHT COLUMN: ANALYTICS ═══════════ */
+        .right-col { display: flex; flex-direction: column; gap: 24px; }
+
+        /* History List */
+        .history-list { display: flex; flex-direction: column; gap: 8px; }
+        .history-item {
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            border: 1px solid var(--border-light);
+        }
+        .history-res { font-weight: 800; }
+        .history-res.low { color: var(--color-low); }
+        .history-res.medium { color: var(--color-medium); }
+        .history-res.high { color: var(--color-high); }
+
+        .trend-insight {
+            margin-top: 12px;
+            padding: 12px;
+            background: var(--accent-blue-light);
+            border: 1px dashed var(--accent-blue);
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            text-align: center;
+            display: none;
+        }
+
+        /* Forecast / Trend Card */
+        .forecast-grid { display: flex; flex-direction: column; gap: 12px; }
+        .forecast-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.02);
+            border-radius: var(--radius-sm);
+        }
+        .forecast-label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+        .forecast-val { font-size: 0.8rem; font-weight: 700; color: var(--accent-blue); }
+
+        /* ═══════════ CHART ═══════════ */
+        .chart-container { height: 250px; position: relative; }
+
+        /* ═══════════ EXPLAINABILITY (Bottom Card) ═══════════ */
+        .explain-card { grid-column: span 3; }
+        .explain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        .feature-card {
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--border-light);
+        }
+        .feature-rank { width: 32px; height: 32px; background: var(--accent-blue); color: var(--bg-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+        .feature-info h4 { font-size: 0.9rem; font-weight: 700; }
+        .feature-info p { font-size: 0.8rem; color: var(--text-tertiary); }
+        .impact-highlight { font-weight: 700; color: var(--text-primary); }
+
+        /* ═══════════ GAUGE ═══════════ */
+        .gauge-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto; }
+        .gauge-svg { transform: rotate(-90deg); }
+        .gauge-bg { fill: none; stroke: var(--bg-tertiary); stroke-width: 10; }
+        .gauge-fill { fill: none; stroke: var(--accent-blue); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s ease-out; }
+        .gauge-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .gauge-val { font-size: 1.5rem; font-weight: 800; }
+        .gauge-label { font-size: 0.65rem; color: var(--text-tertiary); text-transform: uppercase; margin-top: 2px; }
+        .reliability-tag { font-size: 0.7rem; font-weight: 700; margin-top: 8px; color: var(--accent-blue); }
+
+        /* ═══════════ FOOTER ═══════════ */
+        .footer { grid-column: span 3; padding: 24px; text-align: center; color: var(--text-tertiary); font-size: 0.8rem; border-top: 1px solid var(--border); margin-top: 24px; }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .app-container { grid-template-columns: 1fr 1fr; }
+            .explain-card, .dashboard-header, .footer { grid-column: span 2; }
+            .right-col { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .app-container { grid-template-columns: 1fr; }
+            .explain-card, .dashboard-header, .footer, .right-col { grid-column: span 1; }
+            .right-col { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
+
 <body>
-    <!-- Ambient background blobs -->
     <div class="ambient-bg">
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
-        <div class="blob blob-3"></div>
     </div>
 
     <div class="app-container">
-        <!-- ═══════════ HEADER ═══════════ -->
-        <header class="dashboard-header" id="dashboard-header">
-            <div class="header-left">
-                <div class="header-icon-wrap">
-                    <span class="header-icon">🚦</span>
-                </div>
-                <div>
-                    <h1 class="header-title">Traffic Prediction Dashboard</h1>
-                    <p class="header-subtitle">AI-powered Traffic Volume Prediction System</p>
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="header-title-group">
+                <div class="header-icon">🚥</div>
+                <div class="header-text">
+                    <h1>Traffic Intel Pro</h1>
+                    <p>Advanced MLOps Traffic Prediction System</p>
                 </div>
             </div>
-            <div class="header-right">
-                <div class="status-badge" id="status-badge">
-                    <span class="status-dot"></span>
-                    <span class="status-text">API Connected</span>
-                    <span class="status-icon">✅</span>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="location-tag">
+                    📍 Pune – City Center
                 </div>
-                <div class="header-time" id="header-time"></div>
+                <div class="status-badge" id="api-status">
+                    <span class="status-dot"></span>
+                    <span>SYSTEM LIVE</span>
+                </div>
             </div>
         </header>
 
-        <!-- ═══════════ MAIN GRID ═══════════ -->
-        <main class="dashboard-grid">
-
-            <!-- ──── INPUT PANEL ──── -->
-            <section class="card card-input" id="input-panel">
+        <!-- LEFT: INPUTS -->
+        <aside class="left-col">
+            <section class="card">
                 <div class="card-header">
-                    <div class="card-header-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-                    </div>
-                    <h2 class="card-title">Input Parameters</h2>
+                    <span class="card-icon">🎛️</span>
+                    <h2 class="card-title">Parameters</h2>
                 </div>
-
                 <div class="input-grid">
-                    <!-- Temperature -->
                     <div class="input-group">
-                        <label class="input-label" for="temperature">
-                            <span class="label-icon">🌡️</span> Temperature
-                            <span class="input-value" id="temp-value">25°C</span>
-                        </label>
-                        <input type="range" id="temperature" class="slider" min="-20" max="50" value="25" step="1">
-                        <div class="slider-range"><span>-20°C</span><span>50°C</span></div>
+                        <div class="label-row"><span>Temperature</span><span class="input-val" id="val-temp">25°C</span></div>
+                        <input type="range" id="in-temp" class="slider" min="-20" max="50" value="25">
                     </div>
-
-                    <!-- Rain -->
                     <div class="input-group">
-                        <label class="input-label" for="rain">
-                            <span class="label-icon">🌧️</span> Rainfall
-                            <span class="input-value" id="rain-value">0 mm</span>
-                        </label>
-                        <input type="range" id="rain" class="slider" min="0" max="100" value="0" step="1">
-                        <div class="slider-range"><span>0 mm</span><span>100 mm</span></div>
+                        <div class="label-row"><span>Rainfall</span><span class="input-val" id="val-rain">0mm</span></div>
+                        <input type="range" id="in-rain" class="slider" min="0" max="100" value="0">
                     </div>
-
-                    <!-- Snow -->
                     <div class="input-group">
-                        <label class="input-label" for="snow">
-                            <span class="label-icon">❄️</span> Snowfall
-                            <span class="input-value" id="snow-value">0 mm</span>
-                        </label>
-                        <input type="range" id="snow" class="slider" min="0" max="50" value="0" step="1">
-                        <div class="slider-range"><span>0 mm</span><span>50 mm</span></div>
+                        <div class="label-row"><span>Snowfall</span><span class="input-val" id="val-snow">0mm</span></div>
+                        <input type="range" id="in-snow" class="slider" min="0" max="50" value="0">
                     </div>
-
-                    <!-- Cloud Coverage -->
                     <div class="input-group">
-                        <label class="input-label" for="cloud">
-                            <span class="label-icon">☁️</span> Cloud Coverage
-                            <span class="input-value" id="cloud-value">50%</span>
-                        </label>
-                        <input type="range" id="cloud" class="slider" min="0" max="100" value="50" step="1">
-                        <div class="slider-range"><span>0%</span><span>100%</span></div>
+                        <div class="label-row"><span>Cloud Coverage</span><span class="input-val" id="val-cloud">50%</span></div>
+                        <input type="range" id="in-cloud" class="slider" min="0" max="100" value="50">
                     </div>
-
-                    <!-- Hour -->
                     <div class="input-group">
-                        <label class="input-label" for="hour">
-                            <span class="label-icon">🕐</span> Hour of Day
-                            <span class="input-value" id="hour-value">12:00</span>
-                        </label>
-                        <input type="range" id="hour" class="slider slider-hour" min="0" max="23" value="12" step="1">
-                        <div class="slider-range"><span>00:00</span><span>23:00</span></div>
+                        <div class="label-row"><span>Hour of Day</span><span class="input-val" id="val-hour">12:00</span></div>
+                        <input type="range" id="in-hour" class="slider" min="0" max="23" value="12">
                     </div>
-
-                    <!-- Day -->
                     <div class="input-group">
-                        <label class="input-label" for="day">
-                            <span class="label-icon">📅</span> Day of Month
-                        </label>
-                        <input type="number" id="day" class="text-input" min="1" max="31" value="15" placeholder="1-31">
-                    </div>
-
-                    <!-- Month -->
-                    <div class="input-group">
-                        <label class="input-label" for="month">
-                            <span class="label-icon">📆</span> Month
-                        </label>
-                        <select id="month" class="select-input">
-                            <option value="1">January</option>
-                            <option value="2">February</option>
-                            <option value="3">March</option>
-                            <option value="4" selected>April</option>
-                            <option value="5">May</option>
-                            <option value="6">June</option>
-                            <option value="7">July</option>
-                            <option value="8">August</option>
-                            <option value="9">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                        </select>
-                    </div>
-
-                    <!-- Weekend Toggle -->
-                    <div class="input-group">
-                        <label class="input-label">
-                            <span class="label-icon">🗓️</span> Weekend
-                        </label>
-                        <div class="toggle-row">
-                            <span class="toggle-label" id="weekend-label">Weekday</span>
-                            <label class="toggle-switch" for="weekend">
-                                <input type="checkbox" id="weekend">
-                                <span class="toggle-track">
-                                    <span class="toggle-thumb"></span>
-                                </span>
-                            </label>
-                        </div>
+                        <div class="label-row"><span>Day of Month</span></div>
+                        <input type="number" id="in-day" value="15" min="1" max="31" style="background: var(--bg-tertiary); border: 1px solid var(--border); color: white; padding: 10px; border-radius: 8px; width: 100%;">
                     </div>
                 </div>
-
-                <button class="btn-predict" id="btn-predict" type="button">
-                    <span class="btn-predict-content">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                        <span>Predict Traffic</span>
-                    </span>
-                    <span class="btn-predict-loading">
-                        <span class="spinner"></span>
-                        <span>Analyzing...</span>
-                    </span>
+                <button class="btn-predict" id="btn-predict">
+                    <span>ANALYZE TRAFFIC</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline></svg>
                 </button>
             </section>
 
-            <!-- ──── RIGHT PANEL ──── -->
-            <div class="right-panel">
-
-                <!-- ──── TOP METRICS ROW ──── -->
-                <div class="metrics-row">
-                    <!-- Prediction Output -->
-                    <div class="card card-prediction" id="prediction-card">
-                        <div class="card-header">
-                            <div class="card-header-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                            </div>
-                            <h2 class="card-title">Prediction Result</h2>
-                        </div>
-                        <div class="prediction-display" id="prediction-display">
-                            <div class="prediction-placeholder">
-                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                                <p>Awaiting prediction</p>
-                            </div>
-                            <div class="prediction-result hidden" id="prediction-result">
-                                <div class="prediction-level-badge" id="prediction-badge">
-                                    <span class="prediction-level-icon" id="prediction-icon"></span>
-                                    <span class="prediction-level-text" id="prediction-text">—</span>
-                                </div>
-                                <p class="prediction-desc" id="prediction-desc">Traffic volume level</p>
-                                <div class="prediction-volume" id="prediction-volume">
-                                    <span class="volume-label">Est. Volume:</span>
-                                    <span class="volume-value" id="volume-value">—</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Confidence Score -->
-                    <div class="card card-confidence" id="confidence-card">
-                        <div class="card-header">
-                            <div class="card-header-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                            </div>
-                            <h2 class="card-title">Confidence Score</h2>
-                        </div>
-                        <div class="confidence-display" id="confidence-display">
-                            <div class="gauge-container">
-                                <svg class="gauge-svg" viewBox="0 0 120 120" id="gauge-svg">
-                                    <circle class="gauge-bg" cx="60" cy="60" r="52" />
-                                    <circle class="gauge-fill" cx="60" cy="60" r="52" id="gauge-fill"
-                                        stroke-dasharray="326.73"
-                                        stroke-dashoffset="326.73" />
-                                </svg>
-                                <div class="gauge-text">
-                                    <span class="gauge-value" id="gauge-value">—</span>
-                                    <span class="gauge-label">Confidence</span>
-                                </div>
-                            </div>
-                            <div class="confidence-meta" id="confidence-meta">
-                                <div class="conf-meta-item">
-                                    <span class="conf-meta-label">Model</span>
-                                    <span class="conf-meta-value">XGBoost v3.2</span>
-                                </div>
-                                <div class="conf-meta-item">
-                                    <span class="conf-meta-label">Accuracy</span>
-                                    <span class="conf-meta-value">96.4%</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <!-- CAPABILITY BADGES -->
+            <section class="card" style="padding: 16px;">
+                <div class="card-header" style="margin-bottom: 10px;">
+                    <span class="card-icon">🛡️</span>
+                    <h2 class="card-title" style="font-size: 0.9rem;">System Capabilities</h2>
                 </div>
-
-                <!-- ──── PROBABILITY DISTRIBUTION CHART ──── -->
-                <div class="card card-chart" id="chart-card">
-                    <div class="card-header">
-                        <div class="card-header-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                        </div>
-                        <h2 class="card-title">Probability Distribution</h2>
-                        <span class="card-badge" id="chart-badge">Live</span>
-                    </div>
-                    <div class="chart-wrapper">
-                        <canvas id="prob-chart"></canvas>
-                    </div>
-                    <div class="chart-legend" id="chart-legend">
-                        <div class="legend-item">
-                            <span class="legend-dot" style="background: #22c55e;"></span>
-                            <span>Low</span>
-                            <span class="legend-val" id="legend-low">—</span>
-                        </div>
-                        <div class="legend-item">
-                            <span class="legend-dot" style="background: #f59e0b;"></span>
-                            <span>Medium</span>
-                            <span class="legend-val" id="legend-med">—</span>
-                        </div>
-                        <div class="legend-item">
-                            <span class="legend-dot" style="background: #ef4444;"></span>
-                            <span>High</span>
-                            <span class="legend-val" id="legend-high">—</span>
-                        </div>
-                    </div>
+                <div class="badge-grid">
+                    <div class="cap-badge"><span>✔</span> Real-time</div>
+                    <div class="cap-badge"><span>✔</span> XAI (SHAP)</div>
+                    <div class="cap-badge"><span>✔</span> ONNX Opt.</div>
+                    <div class="cap-badge"><span>✔</span> CI/CD</div>
                 </div>
+            </section>
+        </aside>
 
-                <!-- ──── INSIGHTS PANEL ──── -->
-                <div class="card card-insights" id="insights-card">
-                    <div class="card-header">
-                        <div class="card-header-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                        </div>
-                        <h2 class="card-title">AI Insights</h2>
-                    </div>
-                    <div class="insights-list" id="insights-list">
-                        <div class="insight-item insight-placeholder">
-                            <span class="insight-icon">💡</span>
-                            <span>Run a prediction to generate AI-powered insights</span>
-                        </div>
-                    </div>
-                </div>
+        <!-- CENTER: MAIN RESULTS -->
+        <main class="center-col">
+            <!-- Alert Banner -->
+            <div id="alert-banner" class="alert-banner">
+                <span>🚨</span> TRAFFIC ALERT MODE ENABLED
             </div>
+
+            <!-- Model Comparison -->
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">⚔️</span>
+                    <h2 class="card-title">Model Comparison Performance</h2>
+                </div>
+                <div class="comparison-grid">
+                    <div class="comp-card">
+                        <div class="comp-label">Sklearn Baseline</div>
+                        <div class="comp-value" id="res-sklearn">—</div>
+                        <div id="time-sklearn" class="speed-tag">—</div>
+                    </div>
+                    <div class="comp-card">
+                        <div class="comp-label">ONNX Engine</div>
+                        <div id="onnx-multiplier" class="speed-multiplier">7x Faster</div>
+                        <div class="comp-value" id="res-onnx">—</div>
+                        <div id="time-onnx" class="speed-tag">—</div>
+                    </div>
+                    <div class="match-badge" id="match-badge">AWAITING ANALYSIS</div>
+                </div>
+            </section>
+
+            <!-- Confidence & Recommendation -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                <section class="card">
+                    <div class="card-header"><span class="card-icon">🎯</span><h2 class="card-title">Reliability Score</h2></div>
+                    <div class="gauge-wrap">
+                        <svg class="gauge-svg" viewBox="0 0 100 100" width="140" height="140">
+                            <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                            <circle class="gauge-fill" id="gauge-fill" cx="50" cy="50" r="45" stroke-dasharray="282.7" stroke-dashoffset="282.7"></circle>
+                        </svg>
+                        <div class="gauge-text">
+                            <span class="gauge-val" id="conf-val">—</span>
+                            <span class="gauge-label" id="conf-interpret">AWAITING</span>
+                        </div>
+                    </div>
+                    <div style="text-align: center;" id="reliability-text" class="reliability-tag"></div>
+                </section>
+                <section class="card" style="justify-content: center;">
+                    <div class="card-header" style="margin-bottom: 12px;"><span class="card-icon">💡</span><h2 class="card-title">Recommended Actions</h2></div>
+                    <div class="recommendation-card" id="rec-card">
+                        <div class="rec-icon" id="rec-icon">⏳</div>
+                        <div class="rec-content">
+                            <div class="rec-title">Insight</div>
+                            <div class="rec-text" id="rec-text">Run analysis to see recommendations.</div>
+                        </div>
+                    </div>
+                    <div id="pred-timestamp" class="timestamp" style="text-align: right; margin-top: 10px;"></div>
+                </section>
+            </div>
+
+            <!-- Probability Chart -->
+            <section class="card">
+                <div class="card-header"><span class="card-icon">📊</span><h2 class="card-title">Probability Distribution</h2></div>
+                <div class="chart-container">
+                    <canvas id="probChart"></canvas>
+                </div>
+            </section>
         </main>
 
-        <!-- ═══════════ FOOTER ═══════════ -->
-        <footer class="dashboard-footer" id="dashboard-footer">
-            <div class="footer-left">
-                <span class="footer-logo">⚡</span>
-                <span>Built with <strong>FastAPI</strong> + <strong>XGBoost</strong> + <strong>MLOps Pipeline</strong></span>
+        <!-- RIGHT: ANALYTICS & HISTORY -->
+        <aside class="right-col">
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">📜</span>
+                    <h2 class="card-title">Prediction History</h2>
+                </div>
+                <div class="history-list" id="history-list">
+                    <div class="history-item" style="color: var(--text-tertiary); justify-content: center;">No history yet</div>
+                </div>
+                <div id="trend-insight" class="trend-insight">Trend: STABLE</div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">📈</span>
+                    <h2 class="card-title">Traffic Trend</h2>
+                </div>
+                <div class="forecast-grid">
+                    <div class="forecast-item">
+                        <span class="forecast-label">Next 2 Hours</span>
+                        <span id="trend-next" class="forecast-val">STABLE</span>
+                    </div>
+                    <div class="forecast-item">
+                        <span class="forecast-label">Peak Period</span>
+                        <span id="trend-peak" class="forecast-val">6 PM – 8 PM</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">🚀</span>
+                    <h2 class="card-title">System Status</h2>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div class="summary-item" style="display: flex; justify-content: space-between; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <span class="summary-label">Avg Latency</span>
+                        <span class="summary-val" id="sys-latency">—</span>
+                    </div>
+                    <div class="summary-item" style="display: flex; justify-content: space-between; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <span class="summary-label">Model Accuracy</span>
+                        <span class="summary-val">96.4%</span>
+                    </div>
+                    <div class="summary-item" style="display: flex; justify-content: space-between; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <span class="summary-label">Optimization</span>
+                        <span class="summary-val" style="color: var(--accent-blue);">ONNX v1.15</span>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- BOTTOM: EXPLAINABILITY -->
+        <section class="card explain-card">
+            <div class="card-header">
+                <span class="card-icon">🔍</span>
+                <h2 class="card-title">Explainable AI: Key Influencing Factors</h2>
             </div>
-            <div class="footer-right">
-                <span class="footer-version">v2.1.0</span>
-                <span class="footer-separator">·</span>
-                <span>Smart City Traffic Management</span>
+            <div class="explain-grid" id="explain-grid">
+                <div class="history-item" style="grid-column: span 3; justify-content: center; color: var(--text-tertiary);">
+                    Run analysis to see top influencing factors for this prediction.
+                </div>
             </div>
+        </section>
+
+        <footer class="footer">
+            &copy; 2026 Traffic Intel Pro | Professional Smart City Infrastructure | Built with FastAPI & XGBoost & ONNX
         </footer>
     </div>
 
     <script>
-    /* ═══════════════════════════════════════════════
-       Traffic Prediction Dashboard — Application Logic
-       ═══════════════════════════════════════════════ */
+        /* ═══════════════════════════════════════════════
+           Traffic Intel Pro — Logic Engine v4
+           ═══════════════════════════════════════════════ */
 
-    (function () {
-        'use strict';
+        (function () {
+            'use strict';
 
-        // ═══════════ CONFIGURATION ═══════════
-        const API_URL = 'http://127.0.0.1:8000/predict';
-        const USE_MOCK = false;
-        // ═══════════ DOM REFERENCES ═══════════
-        const els = {
-            temperature: document.getElementById('temperature'),
-            rain: document.getElementById('rain'),
-            snow: document.getElementById('snow'),
-            cloud: document.getElementById('cloud'),
-            hour: document.getElementById('hour'),
-            day: document.getElementById('day'),
-            month: document.getElementById('month'),
-            weekend: document.getElementById('weekend'),
-            tempValue: document.getElementById('temp-value'),
-            rainValue: document.getElementById('rain-value'),
-            snowValue: document.getElementById('snow-value'),
-            cloudValue: document.getElementById('cloud-value'),
-            hourValue: document.getElementById('hour-value'),
-            weekendLabel: document.getElementById('weekend-label'),
-            btnPredict: document.getElementById('btn-predict'),
-            predictionDisplay: document.getElementById('prediction-display'),
-            predictionResult: document.getElementById('prediction-result'),
-            predictionBadge: document.getElementById('prediction-badge'),
-            predictionIcon: document.getElementById('prediction-icon'),
-            predictionText: document.getElementById('prediction-text'),
-            predictionDesc: document.getElementById('prediction-desc'),
-            volumeValue: document.getElementById('volume-value'),
-            gaugeFill: document.getElementById('gauge-fill'),
-            gaugeValue: document.getElementById('gauge-value'),
-            legendLow: document.getElementById('legend-low'),
-            legendMed: document.getElementById('legend-med'),
-            legendHigh: document.getElementById('legend-high'),
-            insightsList: document.getElementById('insights-list'),
-            headerTime: document.getElementById('header-time'),
-            statusBadge: document.getElementById('status-badge'),
-        };
+            const API_URL = 'http://127.0.0.1:8000';
+            let probChart;
+            const history = [];
 
-        // ═══════════ CHART SETUP ═══════════
-        let probChart;
-
-        function initChart() {
-            const ctx = document.getElementById('prob-chart').getContext('2d');
-
-            const gradientLow = ctx.createLinearGradient(0, 0, 0, 220);
-            gradientLow.addColorStop(0, 'rgba(34, 197, 94, 0.85)');
-            gradientLow.addColorStop(1, 'rgba(34, 197, 94, 0.25)');
-
-            const gradientMed = ctx.createLinearGradient(0, 0, 0, 220);
-            gradientMed.addColorStop(0, 'rgba(245, 158, 11, 0.85)');
-            gradientMed.addColorStop(1, 'rgba(245, 158, 11, 0.25)');
-
-            const gradientHigh = ctx.createLinearGradient(0, 0, 0, 220);
-            gradientHigh.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
-            gradientHigh.addColorStop(1, 'rgba(239, 68, 68, 0.25)');
-
-            probChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['Low Traffic', 'Medium Traffic', 'High Traffic'],
-                    datasets: [{
-                        data: [0, 0, 0],
-                        backgroundColor: [gradientLow, gradientMed, gradientHigh],
-                        borderColor: ['#22c55e', '#f59e0b', '#ef4444'],
-                        borderWidth: 2,
-                        borderRadius: 10,
-                        borderSkipped: false,
-                        barThickness: 64,
-                        maxBarThickness: 80,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: {
-                        duration: 1200,
-                        easing: 'easeOutQuart',
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0f172a',
-                            titleColor: '#fff',
-                            bodyColor: '#cbd5e1',
-                            padding: 12,
-                            cornerRadius: 8,
-                            titleFont: { family: 'Inter', weight: '600', size: 13 },
-                            bodyFont: { family: 'Inter', size: 12 },
-                            callbacks: {
-                                label: function (context) {
-                                    return `Probability: ${context.parsed.y.toFixed(1)}%`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: 100,
-                            grid: {
-                                color: 'rgba(0,0,0,0.04)',
-                                drawBorder: false,
-                            },
-                            ticks: {
-                                font: { family: 'Inter', size: 11, weight: '500' },
-                                color: '#94a3b8',
-                                callback: v => v + '%',
-                                stepSize: 25,
-                            },
-                            border: { display: false },
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: {
-                                font: { family: 'Inter', size: 12, weight: '600' },
-                                color: '#475569',
-                            },
-                            border: { display: false },
-                        }
-                    }
-                }
-            });
-        }
-
-        // ═══════════ SLIDER UPDATES ═══════════
-        function updateSliderFill(slider) {
-            const min = parseFloat(slider.min);
-            const max = parseFloat(slider.max);
-            const val = parseFloat(slider.value);
-            const pct = ((val - min) / (max - min)) * 100;
-            slider.style.setProperty('--fill', pct + '%');
-        }
-
-        function initSliders() {
-            const config = {
-                temperature: { el: els.temperature, display: els.tempValue, fmt: v => `${v}°C` },
-                rain: { el: els.rain, display: els.rainValue, fmt: v => `${v} mm` },
-                snow: { el: els.snow, display: els.snowValue, fmt: v => `${v} mm` },
-                cloud: { el: els.cloud, display: els.cloudValue, fmt: v => `${v}%` },
-                hour: { el: els.hour, display: els.hourValue, fmt: v => `${String(v).padStart(2, '0')}:00` },
+            const els = {
+                inTemp: document.getElementById('in-temp'),
+                inRain: document.getElementById('in-rain'),
+                inSnow: document.getElementById('in-snow'),
+                inCloud: document.getElementById('in-cloud'),
+                inHour: document.getElementById('in-hour'),
+                inDay: document.getElementById('in-day'),
+                valTemp: document.getElementById('val-temp'),
+                valRain: document.getElementById('val-rain'),
+                valSnow: document.getElementById('val-snow'),
+                valCloud: document.getElementById('val-cloud'),
+                valHour: document.getElementById('val-hour'),
+                btnPredict: document.getElementById('btn-predict'),
+                resSklearn: document.getElementById('res-sklearn'),
+                resOnnx: document.getElementById('res-onnx'),
+                timeSklearn: document.getElementById('time-sklearn'),
+                timeOnnx: document.getElementById('time-onnx'),
+                onnxMultiplier: document.getElementById('onnx-multiplier'),
+                matchBadge: document.getElementById('match-badge'),
+                confVal: document.getElementById('conf-val'),
+                confInterpret: document.getElementById('conf-interpret'),
+                reliabilityText: document.getElementById('reliability-text'),
+                gaugeFill: document.getElementById('gauge-fill'),
+                recCard: document.getElementById('rec-card'),
+                recIcon: document.getElementById('rec-icon'),
+                recText: document.getElementById('rec-text'),
+                historyList: document.getElementById('history-list'),
+                explainGrid: document.getElementById('explain-grid'),
+                sysLatency: document.getElementById('sys-latency'),
+                alertBanner: document.getElementById('alert-banner'),
+                predTimestamp: document.getElementById('pred-timestamp'),
+                trendNext: document.getElementById('trend-next'),
+                trendInsight: document.getElementById('trend-insight')
             };
 
-            Object.values(config).forEach(({ el, display, fmt }) => {
-                updateSliderFill(el);
-                el.addEventListener('input', () => {
-                    display.textContent = fmt(el.value);
-                    updateSliderFill(el);
-                });
-            });
-        }
+            // ═══════════ INITIALIZATION ═══════════
+            function init() {
+                initChart();
+                setupInputs();
+                els.btnPredict.addEventListener('click', handlePrediction);
+                updateForecast();
+            }
 
-        // ═══════════ TOGGLE ═══════════
-        function initToggle() {
-            els.weekend.addEventListener('change', () => {
-                els.weekendLabel.textContent = els.weekend.checked ? 'Weekend' : 'Weekday';
-            });
-        }
+            function setupInputs() {
+                const inputs = [
+                    { el: els.inTemp, val: els.valTemp, unit: '°C' },
+                    { el: els.inRain, val: els.valRain, unit: 'mm' },
+                    { el: els.inSnow, val: els.valSnow, unit: 'mm' },
+                    { el: els.inCloud, val: els.valCloud, unit: '%' },
+                ];
 
-        // ═══════════ CLOCK ═══════════
-        function updateClock() {
-            const now = new Date();
-            const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const date = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            els.headerTime.textContent = `${date} · ${time}`;
-        }
-
-        // ═══════════ MOCK PREDICTION ═══════════
-        function mockPredict(params) {
-            return new Promise(resolve => {
-                setTimeout(() => {
-                    const hour = params.hour;
-                    const temp = params.temperature;
-                    const rain = params.rain;
-                    const snow = params.snow;
-                    const isWeekend = params.is_weekend;
-
-                    // Heuristic-based mock
-                    let highScore = 0;
-                    let medScore = 0;
-                    let lowScore = 0;
-
-                    // Rush hour impact
-                    if ((hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19)) {
-                        highScore += 40;
-                        medScore += 15;
-                    } else if ((hour >= 10 && hour <= 16)) {
-                        medScore += 30;
-                        highScore += 10;
-                    } else {
-                        lowScore += 35;
-                        medScore += 10;
-                    }
-
-                    // Weekend reduces traffic
-                    if (isWeekend) {
-                        lowScore += 20;
-                        highScore -= 15;
-                    } else {
-                        highScore += 10;
-                    }
-
-                    // Bad weather reduces traffic
-                    if (rain > 30 || snow > 10) {
-                        lowScore += 20;
-                        highScore -= 10;
-                    } else if (rain > 10) {
-                        medScore += 10;
-                    }
-
-                    // Temperature extremes reduce traffic
-                    if (temp < -5 || temp > 40) {
-                        lowScore += 15;
-                        highScore -= 10;
-                    }
-
-                    // Normalize to probabilities
-                    const total = Math.max(lowScore + medScore + highScore, 1);
-                    let low = Math.max(5, (lowScore / total) * 100);
-                    let med = Math.max(5, (medScore / total) * 100);
-                    let high = Math.max(5, (highScore / total) * 100);
-
-                    // Add some randomness
-                    low += (Math.random() - 0.5) * 8;
-                    med += (Math.random() - 0.5) * 8;
-                    high += (Math.random() - 0.5) * 8;
-
-                    // Re-normalize
-                    const sum = low + med + high;
-                    low = (low / sum) * 100;
-                    med = (med / sum) * 100;
-                    high = (high / sum) * 100;
-
-                    let prediction, confidence;
-                    if (high >= med && high >= low) {
-                        prediction = 'HIGH';
-                        confidence = high;
-                    } else if (med >= low) {
-                        prediction = 'MEDIUM';
-                        confidence = med;
-                    } else {
-                        prediction = 'LOW';
-                        confidence = low;
-                    }
-
-                    // Simulate volume
-                    const volumeMap = {
-                        LOW: Math.floor(800 + Math.random() * 600),
-                        MEDIUM: Math.floor(2000 + Math.random() * 1500),
-                        HIGH: Math.floor(4000 + Math.random() * 2000),
-                    };
-
-                    resolve({
-                        prediction: prediction,
-                        confidence: Math.round(confidence * 10) / 10,
-                        probabilities: {
-                            low: Math.round(low * 10) / 10,
-                            medium: Math.round(med * 10) / 10,
-                            high: Math.round(high * 10) / 10,
-                        },
-                        estimated_volume: volumeMap[prediction],
+                inputs.forEach(item => {
+                    item.el.addEventListener('input', () => {
+                        item.val.textContent = item.el.value + item.unit;
+                        updateForecast();
                     });
-                }, 1200 + Math.random() * 800);
-            });
-        }
+                });
 
-        // ═══════════ API CALL ═══════════
-        async function fetchPrediction(params) {
-            if (USE_MOCK) {
-                return mockPredict(params);
+                els.inHour.addEventListener('input', () => {
+                    const h = String(els.inHour.value).padStart(2, '0');
+                    els.valHour.textContent = `${h}:00`;
+                    updateForecast();
+                });
             }
 
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(params),
-            });
-
-            if (!response.ok) {
-                throw new Error(`API error: ${response.status}`);
+            function updateForecast() {
+                const hour = parseInt(els.inHour.value);
+                let trend = "STABLE";
+                
+                // Rule-based trend
+                if ((hour >= 6 && hour <= 8) || (hour >= 16 && hour <= 18)) trend = "INCREASING";
+                else if ((hour >= 9 && hour <= 11) || (hour >= 19 && hour <= 21)) trend = "DECREASING";
+                
+                els.trendNext.textContent = trend;
+                els.trendNext.style.color = trend === "INCREASING" ? "var(--color-high)" : (trend === "DECREASING" ? "var(--color-low)" : "var(--accent-blue)");
             }
 
-            return response.json();
-        }
-
-        // ═══════════ GENERATE INSIGHTS ═══════════
-        function generateInsights(params, result) {
-            const insights = [];
-            const hour = params.hour;
-            const rain = params.rain;
-            const snow = params.snow;
-            const temp = params.temperature;
-
-            // Time-based
-            if (hour >= 7 && hour <= 9) {
-                insights.push({ icon: '🌅', text: 'Morning rush hour detected — typically high congestion period (7 AM – 9 AM)' });
-            } else if (hour >= 17 && hour <= 19) {
-                insights.push({ icon: '🌆', text: 'Evening rush hour detected — peak traffic expected (5 PM – 7 PM)' });
-            } else if (hour >= 22 || hour <= 5) {
-                insights.push({ icon: '🌙', text: 'Late night / early morning — significantly lower traffic volume expected' });
-            } else {
-                insights.push({ icon: '☀️', text: 'Mid-day period — moderate traffic with potential fluctuations' });
+            function initChart() {
+                const ctx = document.getElementById('probChart').getContext('2d');
+                probChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['LOW', 'MEDIUM', 'HIGH'],
+                        datasets: [{
+                            data: [0, 0, 0],
+                            backgroundColor: ['rgba(74, 222, 128, 0.4)', 'rgba(251, 191, 36, 0.4)', 'rgba(248, 113, 113, 0.4)'],
+                            borderColor: ['#4ade80', '#fbbf24', '#f87171'],
+                            borderWidth: 2,
+                            borderRadius: 8,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                formatter: (v) => v > 0 ? v + '%' : '',
+                                color: '#f8fafc',
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                            x: { grid: { display: false }, ticks: { color: '#f8fafc', font: { weight: '600' } } }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
             }
 
-            // Weather
-            if (rain > 30) {
-                insights.push({ icon: '⛈️', text: 'Heavy rainfall detected — expect significant traffic reduction and slower speeds' });
-            } else if (rain > 10) {
-                insights.push({ icon: '🌧️', text: 'Moderate rain conditions — weather may cause slight traffic slowdowns' });
-            }
+            // ═══════════ CORE LOGIC ═══════════
+            async function handlePrediction() {
+                els.btnPredict.disabled = true;
+                els.btnPredict.innerHTML = 'ANALYZING... <span style="margin-left:8px;">⌛</span>';
 
-            if (snow > 10) {
-                insights.push({ icon: '❄️', text: 'Heavy snowfall alert — major impact on traffic flow and road safety' });
-            }
+                const params = {
+                    temp: parseFloat(els.inTemp.value),
+                    rain_1h: parseFloat(els.inRain.value),
+                    snow_1h: parseFloat(els.inSnow.value),
+                    clouds_all: parseInt(els.inCloud.value),
+                    hour: parseInt(els.inHour.value),
+                    day: parseInt(els.inDay.value),
+                    month: 5, // May 2026
+                    is_weekend: (new Date().getDay() % 6 === 0) ? 1 : 0
+                };
 
-            if (temp < -5) {
-                insights.push({ icon: '🥶', text: 'Extreme cold weather — reduced outdoor activity and potential road hazards' });
-            } else if (temp > 38) {
-                insights.push({ icon: '🔥', text: 'Extreme heat advisory — may reduce non-essential travel' });
-            }
+                try {
+                    const [sklearnRes, onnxRes] = await Promise.all([
+                        fetchTimed(`${API_URL}/predict`, params),
+                        fetchTimed(`${API_URL}/predict-onnx`, params)
+                    ]);
 
-            // Weekend
-            if (params.is_weekend) {
-                insights.push({ icon: '🗓️', text: 'Weekend detected — typically 25-35% lower traffic compared to weekdays' });
-            } else {
-                insights.push({ icon: '💼', text: 'Weekday pattern — standard commuter traffic patterns expected' });
-            }
-
-            // Confidence
-            if (result.confidence > 85) {
-                insights.push({ icon: '🎯', text: `High confidence prediction (${result.confidence}%) — model is very certain about this forecast` });
-            } else if (result.confidence < 50) {
-                insights.push({ icon: '⚠️', text: `Lower confidence score (${result.confidence}%) — multiple factors creating uncertainty` });
-            }
-
-            return insights;
-        }
-
-        // ═══════════ UPDATE UI ═══════════
-        function updatePrediction(result) {
-            const { prediction, confidence, probabilities, estimated_volume } = result;
-
-            // --- Prediction Badge ---
-            const placeholder = els.predictionDisplay.querySelector('.prediction-placeholder');
-            if (placeholder) placeholder.style.display = 'none';
-            els.predictionResult.classList.remove('hidden');
-            // Force re-trigger animation
-            els.predictionResult.style.animation = 'none';
-            void els.predictionResult.offsetHeight;
-            els.predictionResult.style.animation = '';
-
-            els.predictionBadge.className = 'prediction-level-badge';
-            const levelConfig = {
-                LOW: { cls: 'level-low', icon: '🟢', desc: 'Low traffic volume predicted' },
-                MEDIUM: { cls: 'level-medium', icon: '🟠', desc: 'Moderate traffic volume predicted' },
-                HIGH: { cls: 'level-high', icon: '🔴', desc: 'High traffic volume predicted' },
-            };
-            const cfg = levelConfig[prediction] || levelConfig.MEDIUM;
-            els.predictionBadge.classList.add(cfg.cls);
-            els.predictionIcon.textContent = cfg.icon;
-            els.predictionText.textContent = prediction;
-            els.predictionDesc.textContent = cfg.desc;
-            els.volumeValue.textContent = `~${estimated_volume.toLocaleString()} vehicles/hr`;
-
-            // --- Gauge ---
-            const circumference = 2 * Math.PI * 52; // r=52
-            const offset = circumference - (confidence / 100) * circumference;
-            els.gaugeFill.style.strokeDashoffset = offset;
-
-            // Gauge color
-            let gaugeColor = '#3b82f6';
-            if (confidence >= 80) gaugeColor = '#22c55e';
-            else if (confidence >= 50) gaugeColor = '#f59e0b';
-            else gaugeColor = '#ef4444';
-            els.gaugeFill.style.stroke = gaugeColor;
-
-            // Animate gauge value
-            animateValue(els.gaugeValue, 0, confidence, 1000, v => `${Math.round(v)}%`);
-
-            // --- Chart ---
-            probChart.data.datasets[0].data = [probabilities.low, probabilities.medium, probabilities.high];
-            probChart.update('default');
-
-            // Legend
-            els.legendLow.textContent = `${probabilities.low}%`;
-            els.legendMed.textContent = `${probabilities.medium}%`;
-            els.legendHigh.textContent = `${probabilities.high}%`;
-        }
-
-        function updateInsights(params, result) {
-            const insights = generateInsights(params, result);
-            els.insightsList.innerHTML = '';
-
-            insights.forEach((insight, i) => {
-                const div = document.createElement('div');
-                div.className = 'insight-item';
-                div.style.animationDelay = `${i * 0.1}s`;
-                div.innerHTML = `<span class="insight-icon">${insight.icon}</span><span>${insight.text}</span>`;
-                els.insightsList.appendChild(div);
-            });
-        }
-
-        function animateValue(el, start, end, duration, fmt) {
-            const startTime = performance.now();
-            function update(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                // Ease out
-                const eased = 1 - Math.pow(1 - progress, 3);
-                const current = start + (end - start) * eased;
-                el.textContent = fmt(current);
-                if (progress < 1) requestAnimationFrame(update);
-            }
-            requestAnimationFrame(update);
-        }
-
-        // ═══════════ PREDICT HANDLER ═══════════
-        async function handlePredict() {
-            const btn = els.btnPredict;
-            btn.classList.add('loading');
-
-            const params = {
-    temp: parseFloat(els.temperature.value),
-    rain_1h: parseFloat(els.rain.value),
-    snow_1h: parseFloat(els.snow.value),
-    clouds_all: parseInt(els.cloud.value),
-    hour: parseInt(els.hour.value),
-    day: parseInt(els.day.value),
-    month: parseInt(els.month.value),
-    is_weekend: els.weekend.checked ? 1 : 0,
-};
-
-            try {
-                const result = await fetchPrediction(params);
-                updatePrediction(result);
-                updateInsights(params, result);
-            } catch (err) {
-                console.error('Prediction error:', err);
-                // Show error state
-                els.insightsList.innerHTML = `
-                    <div class="insight-item" style="border-color: #fecaca; background: #fef2f2;">
-                        <span class="insight-icon">❌</span>
-                        <span style="color: #dc2626;">Failed to connect to prediction API. Please check your backend server.</span>
-                    </div>
-                `;
-            } finally {
-                btn.classList.remove('loading');
-            }
-        }
-
-        // ═══════════ INITIALIZATION ═══════════
-        function init() {
-            initChart();
-            initSliders();
-            initToggle();
-            updateClock();
-            setInterval(updateClock, 1000);
-
-            els.btnPredict.addEventListener('click', handlePredict);
-
-            // Keyboard shortcut: Enter to predict
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !els.btnPredict.classList.contains('loading')) {
-                    handlePredict();
+                    updateUI(sklearnRes, onnxRes);
+                } catch (err) {
+                    console.error(err);
+                    alert('Prediction Failed. Is the backend running?');
+                } finally {
+                    els.btnPredict.disabled = false;
+                    els.btnPredict.innerHTML = 'ANALYZE TRAFFIC <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline></svg>';
                 }
-            });
-        }
+            }
 
-        // Start when DOM is ready
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
-        } else {
+            async function fetchTimed(url, body) {
+                const start = performance.now();
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const end = performance.now();
+                return { data: await response.json(), time: end - start };
+            }
+
+            function updateUI(sk, ox) {
+                const sklearnData = sk.data;
+                const onnxData = ox.data;
+
+                // 1. Comparison & Speed Improvement
+                els.resSklearn.textContent = sklearnData.prediction;
+                els.resOnnx.textContent = onnxData.onnx_prediction;
+                els.timeSklearn.textContent = `${sk.time.toFixed(1)}ms`;
+                els.timeOnnx.textContent = `${ox.time.toFixed(1)}ms`;
+
+                const multiplier = (sk.time / ox.time).toFixed(1);
+                els.onnxMultiplier.textContent = `${multiplier}x Faster`;
+                els.onnxMultiplier.style.display = 'block';
+
+                els.timeSklearn.className = 'speed-tag';
+                els.timeOnnx.className = 'speed-tag';
+                if (sk.time < ox.time) els.timeSklearn.classList.add('faster');
+                else els.timeOnnx.classList.add('faster');
+
+                const isMatch = sklearnData.prediction === onnxData.onnx_prediction;
+                els.matchBadge.textContent = isMatch ? 'MATCH ✅' : 'MISMATCH ❌';
+                els.matchBadge.className = `match-badge ${isMatch ? 'match' : 'mismatch'}`;
+
+                // 2. Confidence & Interpretation
+                const conf = sklearnData.confidence;
+                els.confVal.textContent = conf + '%';
+                
+                let interpret = 'Low Reliability';
+                if (conf > 90) interpret = 'Very High Reliability';
+                else if (conf > 70) interpret = 'High Reliability';
+                else if (conf > 50) interpret = 'Moderate Reliability';
+                
+                els.confInterpret.textContent = interpret;
+                els.reliabilityText.textContent = interpret;
+
+                const circ = 282.7;
+                els.gaugeFill.style.strokeDashoffset = circ - (conf / 100) * circ;
+                els.gaugeFill.style.stroke = conf > 80 ? '#4ade80' : conf > 50 ? '#fbbf24' : '#f87171';
+
+                // 3. Recommendation & Timestamp
+                updateRecommendation(sklearnData.prediction);
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                els.predTimestamp.textContent = `Prediction Time: ${dateStr}, ${timeStr}`;
+
+                // 4. Alert Mode
+                if (sklearnData.prediction === 'HIGH') {
+                    els.alertBanner.style.display = 'flex';
+                } else {
+                    els.alertBanner.style.display = 'none';
+                }
+
+                // 5. Chart
+                const probs = sklearnData.probabilities;
+                probChart.data.datasets[0].data = [probs.low, probs.medium, probs.high];
+                const maxIdx = [probs.low, probs.medium, probs.high].indexOf(Math.max(probs.low, probs.medium, probs.high));
+                probChart.data.datasets[0].backgroundColor = probChart.data.datasets[0].backgroundColor.map((c, i) => i === maxIdx ? c.replace('0.4', '0.8') : c.replace('0.8', '0.4'));
+                probChart.update();
+
+                // 6. SHAP Insights
+                updateSHAP(sklearnData.explanation);
+
+                // 7. History & Trend
+                updateHistory(sklearnData.prediction);
+
+                // 8. System status
+                els.sysLatency.textContent = `${((sk.time + ox.time) / 2).toFixed(1)}ms`;
+            }
+
+            function updateRecommendation(pred) {
+                els.recCard.className = `recommendation-card ${pred.toLowerCase()}`;
+                const config = {
+                    LOW: { icon: '✔', text: 'Smooth traffic, safe to travel.' },
+                    MEDIUM: { icon: '⚠', text: 'Moderate congestion, expect slight delays.' },
+                    HIGH: { icon: '🚨', text: 'Avoid peak routes, use alternate roads.' }
+                };
+                const cfg = config[pred];
+                els.recIcon.textContent = cfg.icon;
+                els.recText.textContent = cfg.text;
+            }
+
+            function updateSHAP(explanation) {
+                const sorted = Object.entries(explanation)
+                    .sort(([, a], [, b]) => Math.abs(b) - Math.abs(a))
+                    .slice(0, 3);
+
+                els.explainGrid.innerHTML = '';
+                const labels = {
+                    hour: 'Hour of Day',
+                    temp: 'Temperature',
+                    rain_1h: 'Rainfall',
+                    snow_1h: 'Snowfall',
+                    is_weekend: 'Weekend Status',
+                    clouds_all: 'Cloud Cover'
+                };
+
+                sorted.forEach(([key, val], i) => {
+                    const impact = val > 0 ? 'Increases traffic' : 'Decreases traffic';
+                    const div = document.createElement('div');
+                    div.className = 'feature-card';
+                    div.innerHTML = `
+                        <div class="feature-rank">${i + 1}</div>
+                        <div class="feature-info">
+                            <h4>${labels[key] || key} <span style="color:var(--accent-blue);">→</span> <span class="impact-highlight">${impact}</span></h4>
+                            <p>Significant factor based on current environmental data.</p>
+                        </div>
+                    `;
+                    els.explainGrid.appendChild(div);
+                });
+            }
+
+            function updateHistory(pred) {
+                const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                history.unshift({ time, pred });
+                if (history.length > 5) history.pop();
+
+                els.historyList.innerHTML = '';
+                history.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `
+                        <span>${item.time}</span>
+                        <span class="history-res ${item.pred.toLowerCase()}">${item.pred}</span>
+                    `;
+                    els.historyList.appendChild(div);
+                });
+
+                if (history.length >= 2) {
+                    const latest = history[0].pred;
+                    const previous = history[1].pred;
+                    let trendText = "Trend: STABLE";
+                    
+                    const weights = { 'LOW': 1, 'MEDIUM': 2, 'HIGH': 3 };
+                    if (weights[latest] > weights[previous]) trendText = `Trend: ${previous} → ${latest} (Increasing congestion)`;
+                    else if (weights[latest] < weights[previous]) trendText = `Trend: ${previous} → ${latest} (Improving flow)`;
+                    
+                    els.trendInsight.textContent = trendText;
+                    els.trendInsight.style.display = 'block';
+                }
+            }
+
             init();
-        }
-    })();
+        })();
     </script>
 </body>
+
 </html>
